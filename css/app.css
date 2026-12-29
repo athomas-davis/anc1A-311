@@ -129,3 +129,6 @@ input[type=checkbox] { accent-color: var(--teal-d); width: 17px; height: 17px; m
 .r-recent { margin-top: 18px; } .r-recent h3 { font-size: 18px; margin-bottom: 5px; } .r-recent p { font-size: 16px; line-height: 1.5; }
 @media (max-width: 520px) { .help .wide { display: none; } .help { padding: 3px 14px 0; text-transform: capitalize; } .brand img { height: auto; width: 100%; max-width: 270px; } .foot .foot-in { padding-top: 30px; padding-bottom: 30px; gap: 20px; } }
 @media print { .top, .tools, .help { display: none; } }
+
+/* the way back to the hub, above the menu */
+.hubbar{background:#2b3663;color:#e4e9f5;font-size:15.5px;line-height:1.3}.hubbar .wrap{display:flex;align-items:center;gap:16px;min-height:38px}.hubbar a{display:inline-flex;align-items:center;gap:8px;min-height:38px;color:#fff;font-weight:700;text-decoration:none}.hubbar a span{padding-top:3px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#f8c96f}.hubbar a:hover span{text-decoration-thickness:2px}.hubbar a:focus-visible{outline:3px solid #f8c96f;outline-offset:-3px}.hubbar svg{color:#f8c96f;flex-shrink:0}.hubnote{padding-top:3px}@media(max-width:700px){.hubbar a{min-height:44px}.hubnote{display:none}}@media print{.hubbar{display:none}}
