@@ -67,8 +67,9 @@
       ORM: 'Risk Management', FEMS: 'Fire and EMS', DFHV: 'For-Hire Vehicles', 'DC Water': 'DC Water',
       OCTFME: 'Cable TV, Film, Music and Entertainment', 'Not listed': 'Agency not listed'
     },
-    // Not shown under "By agency". Their requests still count on the map, list, trends and district grades.
-    reportCardHide: ['OUC', 'DMV', 'Not listed', 'DOEE', 'DC Water', 'ORM'],
+    // Not shown under "By agency" and not counted in district grades. Their requests still
+    // appear on the map, in the list and in the trends.
+    reportCardHide: ['OUC', 'DMV', 'Not listed', 'DOEE', 'DC Water', 'ORM', 'Serve DC', 'FEMS', 'OCTFME', 'DFHV'],
     nearbyMeters: 250,
 
     // ---- commissioners ----

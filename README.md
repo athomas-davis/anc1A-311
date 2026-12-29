@@ -37,7 +37,7 @@ one type vanishing and another exploding. Types that were in use at the same tim
 
 ## Agencies left off the report card
 
-`reportCardHide` in `config.js` lists them. Their requests still count on the map, list, trends and district grades.
+`reportCardHide` in `config.js` lists them. Their requests still appear on the map, list and trends, but not in district grades.
 
 ## How grades work
 
