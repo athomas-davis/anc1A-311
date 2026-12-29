@@ -1,0 +1,31 @@
+# Once a day, save a copy of the 311 data so the dashboard opens quickly.
+# The copy goes to a separate "data" branch that is replaced each time,
+# so the main branch's history stays small.
+name: Daily 311 snapshot
+on:
+  schedule:
+    - cron: '23 10 * * *'   # 10:23 UTC, early morning in DC
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/run.js
+      - run: node scripts/snapshot.js "$RUNNER_TEMP/snapshot.json"
+      - name: Replace the data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan data
+          git rm -rfq .
+          cp "$RUNNER_TEMP/snapshot.json" snapshot.json
+          git add snapshot.json
+          git commit -m "311 snapshot $(date -u +%F)"
+          git push --force origin data
