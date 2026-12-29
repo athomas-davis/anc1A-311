@@ -14,7 +14,7 @@
 
   const S = {
     smds: [], current: [], before: [], requests: [], at: 0, prior: 'idle', saved: false,
-    mode: 'overdue', smd: '', agency: '', off: new Set(), points: true, repeat: false, sort: 'late', dir: 1, shown: PAGE,
+    mode: 'open', smd: '', agency: '', off: new Set(), points: true, repeat: false, sort: 'date', dir: 1, shown: PAGE,
     gradeBy: 'agency', gradeOpen: null, allAgencies: false, match: null, open: null, note: ''
   };
 
@@ -428,7 +428,8 @@
     const rank = r => late(r) !== null ? 2 : r.open ? 1 : 0;
     const groups = [...at.values()].filter(g => (S.points && !S.repeat) || g.length > 1); $('spots').textContent = plural(groups.length, 'location') + ' on the map.';
     groups.map(g => { g.sort((a, b) => rank(b) - rank(a) || b.addedRaw - a.addedRaw); return g; }).sort((a, b) => rank(a[0]) - rank(b[0])).forEach(g => {
-      const k = rank(g[0]), c = L.circleMarker([g[0].lat, g[0].lng], { renderer: canvas, radius: k ? Math.min(5 + (g.length - 1) * 0.9, 11) : Math.min(2.5 + (g.length - 1) * 0.25, 6), weight: k ? 1.25 : 0, color: '#fff', fillColor: ['#98a2ae', '#f0a83a', '#b4432b'][k], fillOpacity: k ? 0.92 : 0.55 });
+      // Open dots are sized by what's still open there, so closed history doesn't make them balloon.
+      const k = rank(g[0]), live = g.filter(r => r.open).length, c = L.circleMarker([g[0].lat, g[0].lng], { renderer: canvas, radius: k ? Math.min(5 + (live - 1) * 0.9, 11) : Math.min(3.5 + (g.length - 1) * 0.25, 7), weight: k ? 1.25 : 0.75, color: '#fff', fillColor: ['#1c8c8a', '#f0a83a', '#b4432b'][k], fillOpacity: k ? 0.92 : 0.8 });
       c.bindTooltip(esc(g[0].type) + '<br>' + g[0].status + ', added ' + date(g[0].addedRaw) + (g.length > 1 ? '<br><b>' + g.length + ' requests at this location</b>' : ''), { direction: 'top' });
       c.on('click', () => g.length > 1 ? openSpot(g) : openRequest(g[0])); points.addLayer(c);
     });
