@@ -56,13 +56,14 @@
   async function loadSaved() {
     if (!CFG.snapshotUrl) return false;
     try {
-      const s = await DATA.getJson(CFG.snapshotUrl, {}, { tries: 1, timeoutMs: 6000 }), rows = DATA.unpackSnapshot(s);
+      const s = await DATA.getJson(CFG.snapshotUrl, {}, { tries: 1, timeoutMs: 15000 }), rows = DATA.unpackSnapshot(s);
       if (!rows || Date.now() - s.generated > CFG.snapshotMaxAgeHours * 36e5) return false;
       const all = DATA.shape(rows, () => null), r = ranges(s.generated);
       S.smds = s.smds;
       if (s.from <= r.from) { S.before = all.filter(x => x.addedRaw < r.split); S.prior = 'ready'; }
       S.current = all.filter(x => x.addedRaw >= r.split); S.at = s.generated; S.saved = true;
       relist(); boundaries(); drawAll();
+      if (S.prior === 'ready') window.CH311_TOUR.first();
       return true;
     } catch (e) { return false; }
   }
@@ -75,12 +76,33 @@
     if (!recs.length) throw new Error('No requests came back.');
     // An incomplete refresh never replaces a complete copy already on screen.
     if (res.missingPages && quiet) throw new Error('Incomplete refresh.');
-    S.smds = smds; S.current = recs; S.at = now; S.saved = false;
+    const same = quiet && smds.map(x => x.id).join() === S.smds.map(x => x.id).join();
+    if (!same) S.smds = smds;
+    if (quiet && S.prior === 'ready') {
+      // The saved copy may be a day behind: keep the days between the two, and look up anything
+      // from last year that was still open, since those are the longest waits on the page.
+      const cut = ranges(now).split, older = S.before.concat(S.current.filter(r => r.addedRaw < cut));
+      const fresh = await DATA.recheck(CFG, older.filter(r => r.open), locate);
+      await pause();
+      S.before = older.map(r => fresh[r.id] || r);
+    } else if (quiet) await pause();
+    S.current = recs; S.at = now; S.saved = false;
     const notes = [];
     if (res.missingPages) notes.push('DC’s server didn’t return everything. Some requests are missing, so counts and grades are incomplete.');
     if (res.missingLayers.length) notes.push('DC hasn’t published a ' + res.missingLayers.join(', ') + ' 311 feed yet.');
     S.note = notes.join(' ');
-    relist(); if (quiet) boundaries(); drawAll();
+    // Swap in the new records without moving the map, the page or the list under the reader.
+    const y = scrollY, list = $('table-scroll').scrollTop, id = document.activeElement && document.activeElement.id;
+    relist(); if (quiet && !same) boundaries(); drawAll();
+    if (quiet) { if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'instant' }); $('table-scroll').scrollTop = list; if (id && $(id) && document.activeElement !== $(id)) $(id).focus({ preventScroll: true }); }
+  }
+  // Wait until the reader isn't in the middle of something: no recent tap, key or scroll, no menu,
+  // pop-up or tour open, not typing. After a minute the new records go in regardless.
+  let touched = 0;
+  ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'].forEach(n => addEventListener(n, () => { touched = Date.now(); }, { passive: true, capture: true }));
+  async function pause() {
+    const until = Date.now() + 6e4, busy = () => Date.now() - touched < 1500 || (pop && map.hasLayer(pop)) || $('types').open || !$('tour').hidden || /^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName || '') && document.activeElement.type !== 'checkbox';
+    while (busy() && Date.now() < until) await new Promise(r => setTimeout(r, 300));
   }
   async function loadPrior() {
     if (S.prior === 'loading') return;
@@ -112,13 +134,13 @@
   function sortBy(k, dir) { S.dir = dir || (S.sort === k ? -S.dir : 1); S.sort = k; S.shown = PAGE; drawTable(); $('table-scroll').scrollTop = 0; }
   function setFilters(patch) { Object.assign(S, patch, { shown: PAGE }); closeDetail(true); drawExplore(); drawTrends(); }
 
-  function drawAll() { drawHero(); drawPlace(); drawNotice(); drawGrades(); drawTools(); drawExplore(); drawTrends(); $('stamp').textContent = 'Updated ' + stamp(S.at) + (S.saved ? ' (saved copy, refreshing)' : '');
+  function drawAll() { drawHero(); drawPlace(); drawNotice(); drawGrades(); drawTools(); drawExplore(); drawTrends(); $('stamp').textContent = 'Updated ' + stamp(S.at);
     drawGlance(); }
   function drawGlance() {
     if (S.prior !== 'ready' && S.prior !== 'error') return;
     const y = S.requests.filter(r => r.addedRaw >= S.at - CFG.rollingDays * DAY), done = y.filter(r => !r.setAside && r.dueRaw && r.dueRaw <= S.at), ok = done.filter(r => r.resolvedRaw && r.resolvedRaw <= r.dueRaw).length, open = S.requests.filter(r => r.open);
     const F = (k, v, s) => '<div><dt>' + k + '</dt><dd><b>' + v + '</b><small>' + s + '</small></dd></div>';
-    $('strip').hidden = false; $('strip').innerHTML = '<div class="wrap"><dl class="glance">' + F('Requests', num(y.length), 'in the past 12 months') + F('Open now', num(open.length), 'across ' + S.smds.length + ' districts') + F('Past deadline', num(open.filter(r => late(r) !== null).length), 'still open') + F('Closed on time', done.length ? Math.round(100 * ok / done.length) + '%' : '–', 'of requests now due, past 12 months') + '</dl><p class="asof">' + esc($('stamp').textContent) + ', from Open Data DC.</p></div>';
+    $('strip').hidden = false; $('strip').innerHTML = '<div class="wrap"><dl class="glance">' + F('Requests', num(y.length), 'in the past 12 months') + F('Open now', num(open.length), 'across ' + S.smds.length + ' districts') + F('Past deadline', num(open.filter(r => late(r) !== null).length), 'still open') + F('Closed on time', done.length ? Math.round(100 * ok / done.length) + '%' : '–', 'of requests now due, past 12 months') + '</dl><p class="asof">' + esc($('stamp').textContent) + ', from Open Data DC.' + (S.saved ? ' Checking DC for anything newer.' : '') + '</p></div>';
   }
   function drawNotice() { $('notice').hidden = !S.note; $('notice').innerHTML = S.note ? '<div class="wrap"><span>' + esc(S.note) + '</span> <button class="linkish dark" id="again">Try again</button></div>' : ''; if (S.note) $('again').onclick = load; }
 

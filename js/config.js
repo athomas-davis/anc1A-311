@@ -15,11 +15,9 @@
     timeoutMs: 15000,          // give up on any one request after this long
     tries: 5,
 
-    // Off for now. Turning on the daily job (see README) needs this address here:
-    // https://raw.githubusercontent.com/athomas-davis/anc1A-311/data/snapshot.json
     // Daily saved copy made by daily-snapshot.yml. If the file is
     // missing or old, the dashboard simply loads straight from DC. Set to '' to turn off.
-    snapshotUrl: '',
+    snapshotUrl: 'https://raw.githubusercontent.com/athomas-davis/anc1A-311/data/snapshot.json',
     snapshotMaxAgeHours: 48,
 
     // ---- scoring judgment calls ----

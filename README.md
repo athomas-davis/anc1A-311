@@ -18,7 +18,7 @@ GitHub Pages serves these files as they are.
 | `vendor/`, `fonts/`, `img/` | Leaflet (map), Overpass typeface, logo |
 | `tests/run.js` | Checks. Run `node tests/run.js` after changing data or grading code |
 | `scripts/bundle.js` | Packs everything into one HTML file for sharing |
-| `scripts/snapshot.js`, `scripts/daily-snapshot.yml` | Daily saved copy (optional) |
+| `scripts/snapshot.js`, `.github/workflows/` | Daily saved copy (optional) |
 
 ## Yearly and term upkeep
 
@@ -58,8 +58,11 @@ Other rule sets (`current`, `outcomes`, `strict`) remain in `SCHEMES` in `engine
 **What the data can't show.** DC's feed leaves closure notes and inspection fields blank. The dashboard knows when a
 request was marked closed, not whether the work was done or done well.
 
-## Daily saved copy (optional, off)
+## Daily saved copy
 
-With a daily job on, the page would open from a saved copy and then refresh from DC. Without it, the page loads directly
-from DC, usually in 5 to 16 seconds. To turn it on, move `scripts/daily-snapshot.yml` to `.github/workflows/`, set
-`snapshotUrl` in `config.js`, and run **Daily 311 snapshot** once from the Actions tab. It writes to a separate `data` branch.
+`.github/workflows/daily-snapshot.yml` saves a copy of the records every morning (about 5:30 a.m.) to a separate `data` branch.
+The page opens from that copy, usually in a second or two, then reads DC's live records in the background and swaps them in
+when the reader pauses, without moving the map or list. Older requests that were still open are looked up again too.
+
+If the copy is missing or more than 48 hours old, the page loads straight from DC, in about 5 to 20 seconds. To stop using
+it, set `snapshotUrl` to `''` in `config.js` and disable the workflow in the Actions tab.

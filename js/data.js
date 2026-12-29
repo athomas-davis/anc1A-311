@@ -174,6 +174,21 @@
     return out;
   }
 
+  // Today's version of particular requests, by request number. Used to update a saved copy.
+  async function recheck(cfg, reqs, locate) {
+    var by = {}, out = {}, jobs = [];
+    reqs.forEach(function (r) { (by[r.layer] = by[r.layer] || []).push(r.id); });
+    Object.keys(by).forEach(function (layer) { for (var i = 0; i < by[layer].length; i += 80) jobs.push([+layer, by[layer].slice(i, i + 80)]); });
+    await Promise.all(jobs.map(async function (q) {
+      var j = await getJson(cfg.base + '/ServiceRequests/MapServer/' + q[0] + '/query', {
+        where: 'SERVICEREQUESTID IN (' + q[1].map(function (id) { return "'" + String(id).replace(/'/g, "''") + "'"; }).join(',') + ')',
+        outFields: FIELDS.join(','), returnGeometry: 'true', outSR: '4326'
+      }, cfg);
+      shape((j.features || []).map(function (x) { var a = x.attributes; a._layer = q[0]; if (x.geometry) { a.LATITUDE = x.geometry.y; a.LONGITUDE = x.geometry.x; } return a; }), locate).forEach(function (r) { out[r.id] = r; });
+    }));
+    return out;
+  }
+
   // DC marks duplicates, cancellations and transfers in the status text. They are kept
   // in the list but are neither open work nor completed work.
   function readStatus(raw) {
@@ -284,7 +299,7 @@
   }
 
   var api = { getJson: getJson, loadBoundaries: loadBoundaries, locator: locator, yearLayers: yearLayers, loadRange: loadRange,
-    readStatus: readStatus, shape: shape, joinRenamed: joinRenamed, daysLate: daysLate, packSnapshot: packSnapshot, unpackSnapshot: unpackSnapshot,
+    readStatus: readStatus, shape: shape, recheck: recheck, joinRenamed: joinRenamed, daysLate: daysLate, packSnapshot: packSnapshot, unpackSnapshot: unpackSnapshot,
     monthStarts: monthStarts, monthly: monthly, csv: csv, _resetLayers: function () { layerCache = null; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CH311_DATA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
