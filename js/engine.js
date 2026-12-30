@@ -204,7 +204,8 @@
         if (b && b.score !== null && b.n >= min && g.score !== null) {
           g.before = b;
           g.change = Math.round((g.score - b.score) * 10) / 10;
-          g.adjust = Math.round(clamp(g.change * cfg.changeWeight, -cfg.changeCap, cfg.changeCap) * 10) / 10;
+          // the 90-day score is shown as earned; its change from last year is stated beside it, not added in
+          g.adjust = p.recent ? 0 : Math.round(clamp(g.change * cfg.changeWeight, -cfg.changeCap, cfg.changeCap) * 10) / 10;
           g.score = Math.round(clamp(g.score + g.adjust, 0, 100) * 10) / 10;
           g.grade = letter(g.score);
         }

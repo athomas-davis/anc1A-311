@@ -81,6 +81,7 @@ const test = (n, f) => Promise.resolve().then(f).then(() => console.log('ok   ' 
   await test('the 90-day score covers 90 days, and the same 90 a year earlier', () => {
     const l = many(40, { addedRaw: now - 80 * DAY, resolvedRaw: now - 78 * DAY, dueRaw: now - 70 * DAY }).concat(many(60, { addedRaw: now - 100 * DAY }), many(35, { addedRaw: now - (365 + 50) * DAY, resolvedRaw: now - (365 + 49) * DAY, dueRaw: now - (365 + 40) * DAY }));
     const g = E.gradeRecent(l, cfg, now, true); assert.equal(g.agency.DDOT.n, 40); assert.equal(g.agency.DDOT.before.n, 35);
+    assert.equal(g.agency.DDOT.adjust, 0); assert.equal(g.agency.DDOT.score, g.agency.DDOT.yearScore);
     assert.equal(E.gradeRecent(l.slice(0, 20), cfg, now, true).agency.DDOT.grade, null);
   });
   await test('CSV escapes formulas and commas', () => assert.ok(D.csv([rq({ address: '=1+1, x' })], now).includes("\"'=1+1, x\"")));

@@ -306,7 +306,7 @@
   function recentBlock(q, g) {
     const d = CFG.recentDays, v = q && q.grade && g.grade !== null ? q.yearScore - g.yearScore : 0, one = x => Math.abs(x).toFixed(1);
     return '<div class="r-recent"><h3>Last ' + d + ' days</h3>' + (!q || q.grade === null ? '<p>Only ' + plural(q ? q.n : 0, 'request') + '. This score needs ' + CFG.recentMinRequests + '.</p>' :
-      '<p><b class="' + gradeClass(q.grade) + '">' + q.grade + '</b> ' + q.score.toFixed(1) + ' from ' + plural(q.n, 'request') + '. ' + (Math.abs(v) < 3 ? 'About the same as the year.' : v > 0 ? 'Doing better lately than over the year.' : 'Doing worse lately than over the year.') + (q.before ? ' The work itself scored ' + q.yearScore.toFixed(1) + ', against ' + q.before.score.toFixed(1) + ' in the same days last year' + (Math.abs(q.adjust) < .05 ? '.' : ', which ' + (q.adjust > 0 ? 'adds ' : 'takes off ') + one(q.adjust) + ' points.') : ' There were too few requests in the same days last year to compare.') + '</p>') + '</div></div>';
+      '<p><b class="' + gradeClass(q.grade) + '">' + q.grade + '</b> ' + q.score.toFixed(1) + ' from ' + plural(q.n, 'request') + '. ' + (Math.abs(v) < 3 ? 'About the same as the year.' : v > 0 ? 'Doing better lately than over the year.' : 'Doing worse lately than over the year.') + (q.before ? ' The same days last year scored ' + q.before.score.toFixed(1) + (Math.abs(q.change) < .05 ? ', the same.' : ', so this is ' + (q.change > 0 ? 'up ' : 'down ') + one(q.change) + ' points.') : ' There were too few requests in the same days last year to compare.') + '</p>') + '</div></div>';
   }
   function leftOut(id, p, ag) {
     const n = S.current.filter(r => (ag ? r.agency : r.smd) === id && r.setAside && r.addedRaw >= p.start && r.addedRaw < p.end).length;

@@ -28,7 +28,7 @@
       'Out of State Parking Violation', 'Dockless Vehicle Parking Complaint',
       'Emergency No-Parking Verification', 'DC Government Information',
       'DOEE - LIHEAP', 'Traffic Safety Input', 'DC How Am I Driving', 'DMV',
-      'Recycling- Information Request', 'Residential Snow'
+      'Recycling- Information Request', 'Residential Snow', 'Signed Street Sweeping'
     ],
     tooSoonMinutes: 60,
 
