@@ -62,7 +62,7 @@
     var note = document.getElementById('live-grade-note');
     if (!note) {
       var line = [].slice.call(document.querySelectorAll('p,div,span')).filter(function (e) { return !e.querySelector('p,div') && /of \d+ districts in ANC 1A/.test(e.textContent); })[0];
-      if (line) { note = document.createElement('p'); note.id = 'live-grade-note'; note.style.cssText = 'margin:.6em 0 0'; line.insertAdjacentElement('afterend', note); }
+      if (line) { note = document.createElement('p'); note.id = 'live-grade-note'; note.style.cssText = 'margin:14px 0 18px;font-size:15px;line-height:1.5'; var row = line; for (var e = line.parentElement, i = 0; e && i < 4; e = e.parentElement, i++) if (/flex/.test(getComputedStyle(e).display) && !/column/.test(getComputedStyle(e).flexDirection)) { row = e; break; } row.insertAdjacentElement('afterend', note); }
     }
     if (note) note.innerHTML = 'The grade covers ' + span + ', the same as the <a href="' + HOME + '">DC 311 Requests dashboard</a>. The other counts below cover the dates picked above. Scores within about three points of each other are effectively tied.';
     if (!how || how.dataset.live) return; how.dataset.live = 1;
