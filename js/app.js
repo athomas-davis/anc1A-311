@@ -225,6 +225,7 @@
   const typical = d => d === null || d === undefined ? 'no data' : d < 1 ? 'under a day' : plural(Math.round(d), 'day');
   function commissioner(id) {
     const t = CFG.termFor(Date.now()), p = t.seats[id] || {}, email = id + '@anc.dc.gov';
+    if (p.vacant) return '<p class="who">The ' + id + ' commissioner seat is <b>vacant ' + esc(p.vacant) + '</b>. Until then, write to the full commission.<br><a href="mailto:1A@anc.dc.gov">1A@anc.dc.gov</a></p>';
     return '<p class="who">Your commissioner is <b>' + esc(p.name || 'not listed yet') + '</b>' + (p.role ? ', ' + esc(p.role) : '') + '.<br><a href="mailto:' + email + '">' + email + '</a>' +
       (p.phone ? ' <a href="tel:+1' + p.phone.replace(/\D/g, '') + '">' + esc(p.phone) + '</a>' : '') + '</p>';
   }

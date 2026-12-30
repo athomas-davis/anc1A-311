@@ -79,7 +79,7 @@
       { label: '2025–2027', starts: '2025-01-02T12:00:00-05:00', seats: {
         '1A01': { name: 'Jaspal Bhatia', role: 'Treasurer', phone: '(202) 656-5202' },
         '1A02': { name: 'Dieter Lehmann Morales', role: 'Vice Chair', phone: '(202) 780-7198' },
-        '1A03': { name: 'Carlo Perri', phone: '(202) 539-7303' },
+        '1A03': { vacant: 'until noon on January 2' },
         '1A04': { name: 'Jeremy Sherman', role: 'Chairperson', phone: '(443) 218-2298' },
         '1A05': { name: 'Christine Miller', phone: '(202) 573-8579' },
         '1A06': { name: 'Anthony Thomas-Davis', phone: '(202) 855-8550' },
