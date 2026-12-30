@@ -34,7 +34,9 @@
   }
 
   function unit(old, g) {
-    return Object.assign({}, old, { old: old, score: g.score, grade: g.grade, confidence: g.confidence, n: g.n, breakdown: g.parts.map(function (x) {
+    // the page rounds scores: never up into the next letter. DC leaves field visits blank, so they aren't counted against anyone.
+    var show = CH311_ENGINE.letter(Math.round(g.score)) === g.grade ? g.score : Math.floor(g.score);
+    return Object.assign({}, old, { old: old, flags: Object.assign({}, old.flags, { uncorroboratedClosures: 0 }), score: show, grade: g.grade, confidence: g.confidence, n: g.n, breakdown: g.parts.map(function (x) {
       return { key: x.key, label: x.label, weight: x.weight, effectiveWeight: x.share, rawValue: x.score, rawDisplay: x.raw, n: x.n, score: x.score, notes: x.notes || [], contribution: x.share * (x.score || 0) }; }) });
   }
   function wrap(A) {
@@ -62,7 +64,7 @@
       var line = [].slice.call(document.querySelectorAll('p,div,span')).filter(function (e) { return !e.querySelector('p,div') && /of \d+ districts in ANC 1A/.test(e.textContent); })[0];
       if (line) { note = document.createElement('p'); note.id = 'live-grade-note'; note.style.cssText = 'margin:.6em 0 0'; line.insertAdjacentElement('afterend', note); }
     }
-    if (note) note.innerHTML = 'The grade covers ' + span + ', the same as the <a href="' + HOME + '">DC 311 Requests dashboard</a>. The counts below cover the dates picked above. Scores within about three points of each other are effectively tied.';
+    if (note) note.innerHTML = 'The grade covers ' + span + ', the same as the <a href="' + HOME + '">DC 311 Requests dashboard</a>. The other counts below cover the dates picked above. Scores within about three points of each other are effectively tied.';
     if (!how || how.dataset.live) return; how.dataset.live = 1;
     var box = how.parentElement, n = how.nextElementSibling; while (n) { var x = n.nextElementSibling; n.remove(); n = x; }
     var d = document.createElement('div');
