@@ -1,0 +1,735 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Card preview</title><style>body{margin:0;padding:24px;font-family:"Public Sans",sans-serif}
+.atd-ts{--ts-navy:#31466D;--ts-ink:#1F2A44;--ts-muted:#4A5568;--ts-red:#D81E1E;--ts-rule:#DADDE6;--ts-wash:#F4F6FA;max-width:1180px;margin:0 auto;padding:8px 0;color:var(--ts-ink);font-size:17px;line-height:1.5;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,13fr);gap:48px;align-items:center}
+.atd-ts *{box-sizing:border-box}
+.atd-ts__card{background:#fff;border:1px solid var(--ts-rule);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(31,42,68,.07)}
+.atd-ts__top{display:flex;align-items:center;gap:18px;padding:22px 24px;background:var(--ts-wash);border-bottom:1px solid var(--ts-rule)}
+.atd-ts__letter{flex:none;display:flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:16px;background:#7A8699;font-size:42px!important;font-weight:700!important;line-height:1!important}
+.atd-ts__gtext{min-width:0}
+.atd-ts__label{display:block;margin:0 0 2px;font-size:12px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase!important}
+.atd-ts__gtext strong{display:block;font-size:19px;line-height:1.3}
+.atd-ts__gtext span.atd-ts__gsub{display:block;font-size:14px;line-height:1.45;margin-top:3px}
+.atd-ts__body{padding:20px 24px 22px}
+.atd-ts__stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}
+.atd-ts__stat{padding:12px 13px;border-radius:12px;background:var(--ts-wash)}
+.atd-ts__stat b{display:block;font-size:25px!important;line-height:1.1!important;font-weight:400!important}
+.atd-ts__stat span{display:block;margin-top:4px;font-size:12.5px;line-height:1.35}
+.atd-ts__issues-h{margin:0 0 8px!important;font-size:12.5px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase!important}
+.atd-ts__issues{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.atd-ts__issues li{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:14px;line-height:1.3}
+.atd-ts__bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--ts-rule);overflow:hidden}
+.atd-ts__bar i{display:block;height:100%;background:var(--ts-navy);border-radius:3px}
+.atd-ts__foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ts-rule)}
+.atd-ts__note{margin:0!important;font-size:12.5px!important;line-height:1.45!important;flex:1 1 260px}
+.atd-ts__foot a{font-size:14px;font-weight:700}
+.atd-ts__skel{color:transparent!important;background:#e9edf3}
+.atd-ts__err{display:none}.atd-ts.is-error .atd-ts__err{display:block}
+.atd-ts h2,.atd-ts .atd-ts__letter,.atd-ts .atd-ts__stat b,.atd-ts .atd-ts__gtext strong{font-family:"Libre Baskerville",Georgia,serif!important}
+.atd-ts p,.atd-ts li,.atd-ts span{color:var(--ts-ink)!important;text-align:left!important}
+.atd-ts .atd-ts__stat b,.atd-ts .atd-ts__gtext strong,.atd-ts .atd-ts__issues-h,.atd-ts .atd-ts__foot a{color:var(--ts-navy)!important}
+.atd-ts .atd-ts__label{color:var(--ts-red)!important}
+.atd-ts .atd-ts__gsub,.atd-ts .atd-ts__stat span,.atd-ts .atd-ts__note,.atd-ts .atd-ts__issues em{color:var(--ts-muted)!important}
+.atd-ts .atd-ts__letter{color:#fff!important}
+.atd-ts .atd-ts__issues em{font-style:normal;font-size:13px}
+@media(max-width:1100px){.atd-ts__stats{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.atd-ts{grid-template-columns:1fr;gap:32px}.atd-ts__stats{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:600px){.atd-ts__stats{grid-template-columns:1fr 1fr}.atd-ts__top{padding:18px;gap:14px}.atd-ts__body{padding:18px}.atd-ts__letter{width:66px;height:66px;font-size:34px!important}}
+</style><script>/* Puts the DC 311 Requests dashboard's own grades on anthonythomasdavisanc.com: the 1A06 dashboard
+ * (/311-dashboard) and the 311 card on the home page. Those have their own layout and an older grading
+ * engine written into them. This file replaces only the grading, using the engine, settings and records
+ * of this dashboard, so all of them agree. It also makes "last 180 days" reach back past January 1.
+ * Loaded from each page's own header:  <script src="https://dc311.columbiaheightsdata.com/embed/commissioner-311.js"><\/script> */
+(function () {
+  var HOME = 'https://dc311.columbiaheightsdata.com/', page = null, ready = null, runs = {};
+  function add(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HOME + src + '?d=' + new Date().toISOString().slice(0, 10); s.onload = ok; s.onerror = function () { no(new Error('Could not load ' + src)); }; document.head.appendChild(s); }); }
+  function parts() { return ready || (ready = Promise.all([add('js/config.js'), add('js/data.js'), add('js/engine.js')]).catch(function (e) { ready = null; throw e; })); }
+
+  function dates(period) {
+    var y = +period, now = Date.now(), cur = CH311_ENGINE.period(now, CH311_CONFIG);
+    if (!y || y >= new Date(now).getFullYear() || y === cur.year) return cur;
+    return { year: y, whole: true, start: +new Date(y, 0, 1), end: +new Date(y + 1, 0, 1), priorStart: +new Date(y - 1, 0, 1), priorEnd: +new Date(y, 0, 1) };
+  }
+  // this year and last come from the dashboard's daily copy; earlier years straight from DC
+  async function records(p, current) {
+    var cfg = CH311_CONFIG, D = CH311_DATA, rows = null, smds, locate;
+    if (current) try {
+      var s = await (await fetch(cfg.snapshotUrl)).json();
+      if (Date.now() - s.generated < cfg.snapshotMaxAgeHours * 36e5) { rows = D.unpackSnapshot(s); locate = D.locator(s.smds); }
+    } catch (e) {}
+    if (!rows) { smds = await D.loadBoundaries(cfg); locate = D.locator(smds); rows = (await D.loadRange(cfg, locate.envelope, p.priorStart, p.end + 864e5)).rows; }
+    return D.joinRenamed(D.shape(rows, locate));
+  }
+  function grades(period) {
+    return parts().then(function () {
+      var p = dates(period), cur = p.year === CH311_ENGINE.period(Date.now(), CH311_CONFIG).year;
+      return runs[p.year] || (runs[p.year] = records(p, cur).then(function (r) {
+        var prior = r.some(function (x) { return x.addedRaw < p.priorEnd - 200 * 864e5; }), at = cur ? Date.now() : p.end;
+        return { p: p, rows: r, smd: CH311_ENGINE.gradeAll(r, CH311_CONFIG, at, prior, p).smd,
+          anc: CH311_ENGINE.gradeAll(r.map(function (x) { return Object.assign({}, x, { smd: 'ANC' }); }), CH311_CONFIG, at, prior, p).smd.ANC };
+      }).catch(function (e) { delete runs[p.year]; throw e; }));
+    });
+  }
+
+  // DC keeps one feed per calendar year and the pages read only the current one, so for the first half of
+  // a year "last 180 days" would begin on January 1. Add the days before that from last year's records.
+  function reachBack(ctx, rows) {
+    if (!ctx || ctx.period !== 'window' || !ctx.requests) return;
+    var end = +ctx.asOf, jan = Date.UTC(new Date(end - 5 * 36e5).getUTCFullYear(), 0, 1, 5), from = +ctx.windowStart, have = {};
+    if (from >= jan) return;
+    ctx.requests.forEach(function (q) { have[q.id] = 1; });
+    var cls = { Duplicate: 'dup', Canceled: 'void', Transferred: 'xfer', Closed: 'closed' };
+    var more = rows.filter(function (r) { return r.addedRaw >= from && r.addedRaw < jan && !have[r.id]; }).map(function (r) {
+      var agency = r.agency === 'Not listed' ? '' : r.agency, address = r.address === '—' ? '' : r.address;
+      return { id: r.id, type: r.type, agency: agency, added: r.addedRaw, closed: r.resolvedRaw || null, due: r.dueRaw || null, status: r.statusRaw,
+        cls: cls[r.status] || 'open', address: address, lat: r.lat, lng: r.lng, smd: r.smd, raw: {
+          SERVICEREQUESTID: r.id, SERVICECODE: r.code, SERVICECODEDESCRIPTION: r.type, ORGANIZATIONACRONYM: agency, ADDDATE: r.addedRaw,
+          RESOLUTIONDATE: r.resolvedRaw || null, SERVICEDUEDATE: r.dueRaw || null, SERVICEORDERSTATUS: r.statusRaw, PRIORITY: r.priority,
+          MARADDRESSREPOSITORYID: r.addressId, STREETADDRESS: address, LATITUDE: r.lat, LONGITUDE: r.lng, __smd: r.smd } };
+    });
+    ctx.requests = ctx.requests.concat(more);
+    if (ctx.inWindow) ctx.inWindow = ctx.inWindow.concat(more);
+  }
+
+  // ---- the card on the home page ----
+  // It keeps its last result in the visitor's browser for six hours. Only results graded here are trusted,
+  // so one saved by the older engine is thrown out. `mark` says which result that is and the days it graded.
+  var CARD = 'atd311w:1A06', MARK = 'atd311w:graded';
+  function kept(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  (function () { var c = kept(CARD), m = kept(MARK); if (c && !(m && m.t === c.t)) try { localStorage.removeItem(CARD); } catch (e) {} })();
+  function onHome() { return !!document.getElementById('atd-ts'); }
+  function cardWords(span) {
+    var line = document.getElementById('ts-gline'), n = document.getElementById('ts-n');
+    var label = line && line.parentElement.querySelector('span'), tiles = n && n.parentElement.parentElement;
+    if (label) label.textContent = label.textContent.split('·')[0].trim() + (span ? ' · ' + span : '');
+    if (tiles && !document.getElementById('ts-days')) { var h = document.createElement('p'); h.id = 'ts-days'; h.className = 'atd-ts__issues-h'; h.textContent = 'Last 180 days'; tiles.insertAdjacentElement('beforebegin', h); }
+  }
+  function cardGraded(r) {
+    var c = kept(CARD), span = r.p.whole ? 'all of ' + r.p.year : r.p.year + ' so far';
+    cardWords(span);
+    if (c) try { localStorage.setItem(MARK, JSON.stringify({ t: c.t, span: span })); } catch (e) {}
+  }
+  function cardReady() { var m = kept(MARK); if (onHome()) cardWords(kept(CARD) && m ? m.span : ''); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cardReady); else cardReady();
+
+  function unit(old, g) {
+    // the page rounds scores: never up into the next letter. DC leaves field visits blank, so they aren't counted against anyone.
+    var show = CH311_ENGINE.letter(Math.round(g.score)) === g.grade ? g.score : Math.floor(g.score);
+    return Object.assign({}, old, { old: old, flags: Object.assign({}, old.flags, { uncorroboratedClosures: 0 }), score: show, grade: g.grade, confidence: g.confidence, n: g.n, breakdown: g.parts.map(function (x) {
+      return { key: x.key, label: x.label, weight: x.weight, effectiveWeight: x.share, rawValue: x.score, rawDisplay: x.raw, n: x.n, score: x.score, notes: x.notes || [], contribution: x.share * (x.score || 0) }; }) });
+  }
+  function wrap(A) {
+    var load = A.load, grade = A.grade, part = A.part;
+    // In the first days of a year DC may not have opened its new feed yet; then last year's records are enough.
+    function first(period) {
+      return Promise.resolve(load.apply(A, arguments)).catch(function (e) {
+        if (period !== 'window' || !/not available/i.test(e && e.message)) throw e;
+        return load.call(A, String(new Date().getFullYear() - 1)).then(function (ctx) {
+          var now = new Date(), from = now.getTime() - 180 * 864e5;
+          return Object.assign(ctx, { period: 'window', asOf: now, windowStart: from, inWindow: ctx.requests.filter(function (q) { return q.added >= from; }) });
+        });
+      });
+    }
+    A.load = function () { return first.apply(null, arguments).then(function (ctx) { return grades(ctx && ctx.period).then(function (r) { if (ctx) { ctx.live = r; reachBack(ctx, r.rows); } return ctx; }); }); };
+    A.grade = function (ctx) {
+      var o = grade.apply(A, arguments), r = ctx && ctx.live; if (!r) return o;
+      var ids = Object.keys(o.smd).filter(function (id) { return r.smd[id]; }), smd = {};
+      ids.forEach(function (id) { smd[id] = unit(o.smd[id], r.smd[id]); });
+      ids.forEach(function (id) { var v = Math.round(smd[id].score); smd[id].rank = 1 + ids.filter(function (k) { return Math.round(smd[k].score) > v; }).length; smd[id].tied = ids.some(function (k) { return k !== id && Math.round(smd[k].score) === v; }); smd[id].of = ids.length; });
+      if (onHome()) { ids.forEach(function (id) { smd[id].n = o.smd[id].n; }); setTimeout(function () { cardGraded(r); }, 0); }   // the card's counts are all for the last 180 days
+      else { setTimeout(function () { words(r); }, 0); setTimeout(function () { words(r); }, 400); }
+      return Object.assign({}, o, { smd: smd, anc: unit(o.anc, r.anc) });
+    };
+    // the tiles and table describe the days picked on the page, so they keep the page's own counts
+    A.part = function (u) { var a = [].slice.call(arguments); if (u && u.old) a[0] = u.old; return part.apply(A, a); };
+    return A;
+  }
+
+  var day = function (t) { return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+  function words(r) {
+    var heads = [].slice.call(document.querySelectorAll('h2,h3,h4')), how = heads.filter(function (h) { return /^How the grade works/i.test(h.textContent.trim()); })[0], W = CH311_ENGINE.SCHEMES[CH311_CONFIG.scheme].weights, pc = function (k) { return Math.round(W[k] * 100) + '%'; };
+    var span = r.p.whole ? 'all of ' + r.p.year : 'January 1 to ' + day(r.p.end);
+    var note = document.getElementById('live-grade-note');
+    if (!note) {
+      var line = [].slice.call(document.querySelectorAll('p,div,span')).filter(function (e) { return !e.querySelector('p,div') && /of \d+ districts in ANC 1A/.test(e.textContent); })[0];
+      if (line) { note = document.createElement('p'); note.id = 'live-grade-note'; note.style.cssText = 'margin:14px 0 18px;font-size:15px;line-height:1.5'; var row = line; for (var e = line.parentElement, i = 0; e && i < 4; e = e.parentElement, i++) if (/flex/.test(getComputedStyle(e).display) && !/column/.test(getComputedStyle(e).flexDirection)) { row = e; break; } row.insertAdjacentElement('afterend', note); }
+    }
+    if (note) note.innerHTML = 'The grade covers ' + span + ', the same as the <a href="' + HOME + '">DC 311 Requests dashboard</a>. The other counts below cover the dates picked above. Scores within about three points of each other are effectively tied.';
+    if (!how || how.dataset.live) return; how.dataset.live = 1;
+    var box = how.parentElement, n = how.nextElementSibling; while (n) { var x = n.nextElementSibling; n.remove(); n = x; }
+    var d = document.createElement('div');
+    d.innerHTML = '<p>Each district gets a score out of 100 for how DC agencies handle the requests made there. It uses the same grading engine as the <a href="' + HOME + '#method">DC 311 Requests dashboard</a>.</p><ul>' +
+      '<li><b>Every service counts.</b> Each type of request is scored on its own first, then the scores are averaged, so thousands of easy requests can’t hide a service that is failing.</li>' +
+      '<li><b>Closed by due date, ' + pc('onTime') + ':</b> closed by the deadline the agency itself sets.</li>' +
+      '<li><b>Problem stayed fixed, ' + pc('durability') + ':</b> the same problem was not reported again at the same address within 30 days.</li>' +
+      '<li><b>Overdue backlog, ' + pc('backlog') + ':</b> requests still open past their deadline. More than 30 days late counts double, more than 90 triple.</li>' +
+      '<li><b>Speed, ' + pc('timeToClose') + ':</b> how much of the allowed time a typical request uses.</li>' +
+      '<li><b>Resolved, ' + pc('resolution') + ', and closures that look real, ' + pc('integrity') + ':</b> the share closed, less any closed too fast to be a real fix.</li>' +
+      '<li><b>Period:</b> the calendar year. Half of the change from the same dates last year is added or taken off, up to ' + CH311_CONFIG.changeCap + ' points.</li>' +
+      '<li><b>Left out:</b> duplicate, canceled and transferred requests, and agencies that are not on the report card.</li>' +
+      '<li><b>What a grade can’t see:</b> whether conditions are good, or problems nobody reported. A district that reports less can score better while its conditions are worse.</li></ul>' +
+      '<p>Data: DC 311 service requests from <a href="https://opendata.dc.gov">Open Data DC</a>, matched to the 2023 Single Member District boundaries. To report a problem, call 311 or use <a href="https://311.dc.gov">311.dc.gov</a>. For something stuck with an agency, contact the Commissioner.</p>';
+    box.appendChild(d);
+  }
+
+  if (window.ATD311) wrap(window.ATD311);
+  else Object.defineProperty(window, 'ATD311', { configurable: true, enumerable: true, get: function () { return page; }, set: function (v) { page = v && v.grade && !v.wrapped ? wrap(v) : v; if (page) page.wrapped = true; } });
+})();
+</script></head><body><div class="atd-ts" id="atd-ts" aria-busy="true"><div><h2>Card preview</h2><p>Same card as the home page.</p></div><div class="atd-ts__card">
+    <div class="atd-ts__top"><div class="atd-ts__letter" id="ts-letter">–</div>
+      <div class="atd-ts__gtext"><span class="atd-ts__label">SINGLE-MEMBER DISTRICT 1A06 · last 180 days</span>
+        <strong id="ts-gline" class="atd-ts__skel">Grading DC agency service delivery</strong>
+        <span id="ts-gsub" class="atd-ts__gsub atd-ts__skel">Compared against all ten ANC 1A districts</span></div></div>
+    <div class="atd-ts__body">
+      <p class="atd-ts__err">The city’s 311 data didn’t load just now. <a href="#" id="ts-retry">Try again</a>.</p>
+      <div class="atd-ts__stats">
+        <div class="atd-ts__stat"><b id="ts-n" class="atd-ts__skel">000</b><span>requests</span></div>
+        <div class="atd-ts__stat"><b id="ts-open" class="atd-ts__skel">00</b><span>still open</span></div>
+        <div class="atd-ts__stat"><b id="ts-med" class="atd-ts__skel">0.0</b><span>median days to close</span></div>
+        <div class="atd-ts__stat"><b id="ts-ontime" class="atd-ts__skel">00%</b><span>closed on time</span></div></div>
+      <p class="atd-ts__issues-h">Most-reported issues</p>
+      <ul class="atd-ts__issues" id="ts-issues"><li><span class="atd-ts__skel">Loading issues</span><em></em></li></ul>
+      <div class="atd-ts__foot"><p class="atd-ts__note" id="ts-note">Source: DC 311 service requests, Open Data DC.</p>
+        <a href="https://311.dc.gov/" target="_blank" rel="noopener">Report a problem to 311 →</a></div>
+    </div></div></div>
+<script>var GRADE_CFG = {
+    fields: {
+      created: 'ADDDATE', closed: 'RESOLUTIONDATE', due: 'SERVICEDUEDATE',
+      status: 'SERVICEORDERSTATUS', statusLegacy: 'STATUS_CODE',
+      service: 'SERVICECODE', serviceName: 'SERVICECODEDESCRIPTION',
+      details: 'DETAILS', inspectionFlag: 'INSPECTIONFLAG', inspectionDate: 'INSPECTIONDATE',
+      orderDate: 'SERVICEORDERDATE', priority: 'PRIORITY', agency: 'ORGANIZATIONACRONYM',
+      requestId: 'SERVICEREQUESTID', addressId: 'MARADDRESSREPOSITORYID',
+      lat: 'LATITUDE', lon: 'LONGITUDE', reopened: null
+    },
+    weights: { onTime: 0.22, resolution: 0.15, integrity: 0.15, durability: 0.12, backlog: 0.13, timeToClose: 0.13, responsiveness: 0.10 },
+    windowDays: 180,
+    maturityDays: 14,
+    notes: {
+      enabled: true,
+      patterns: [
+        { bucket: 'duplicate', re: /\b(duplicate|dupe|already (reported|submitted)|previously reported)\b/i },
+        { bucket: 'noJurisdiction', re: /\b(private property|not (city|district) (property|maintained)|federal property|nps|wmata|pepco|washington gas)\b/i },
+        { bucket: 'unableToLocate', re: /\b(unable to locate|could not locate|not found|no such address|nothing found (on|at) site)\b/i },
+        { bucket: 'noAction', re: /\b(no action (taken|necessary|required)|no violation|not a violation|condition (does not|doesn.?t) (exist|warrant)|closed (in error|administratively)|cancell?ed)\b/i },
+        { bucket: 'referred', re: /\b(referr?ed|transferr?ed|forwarded|routed) to\b|\bopen(ed)? (a )?(new )?(service (order|request)|so|sr)\b/i },
+        { bucket: 'insufficientInfo', re: /\b(insufficient (info|information|detail)|unable to (contact|reach)|no (contact|response) from (resident|caller|customer))\b/i },
+        { bucket: 'completed', re: /\b(complet|repair|replac|remov|collect|clean|abat|fill|haul|tow|install|serviced|resolved|work (was )?(done|performed))/i }
+      ],
+      penalties: { unableToLocate: 0.5, noAction: 0.5, referred: 0.35, insufficientInfo: 0.5, noJurisdiction: 0, completed: 0, unclassified: 0 },
+      excludeBuckets: ['duplicate'],
+      duplicateAlertShare: 0.25
+    },
+    corroboration: { enabled: true, missingActivityPenalty: 0.25, requiresFieldActivity: [], flagActivityAfterClose: true },
+    durability: { enabled: true, windowDays: 30, matchRadiusMeters: 50, exemptServices: [] },
+    priorityWeights: { EMERGENCY: 3, HIGH: 2, URGENT: 2, STANDARD: 1, NORMAL: 1, LOW: 0.75 },
+    defaultPriorityWeight: 1,
+    mixAdjustOnTime: true,
+    mixAdjustMinN: 20,
+    tooSoon: { defaultMinutes: 60, perServiceMinutes: {} },
+    integrityWeights: { tooSoon: 1.0, impossibleDuration: 1.0, reopened: 1.0 },
+    backlogCurve: [[0, 100], [2, 90], [5, 75], [10, 55], [20, 30], [35, 10], [50, 0]],
+    ttcCurve: [[0.25, 100], [0.5, 92], [1.0, 72], [1.5, 52], [2.0, 36], [3.0, 16], [4.0, 0]],
+    fallbackSlaDays: {}, defaultSlaDays: null,
+    responsiveness: { recentDays: 90, trendCapPoints: 10, trendGain: 50 },
+    shrinkageK: 25,
+    confidenceBands: [[100, 'high'], [30, 'moderate'], [0, 'low']],
+    gradeBands: [[97, 'A+'], [93, 'A'], [90, 'A-'], [87, 'B+'], [83, 'B'], [80, 'B-'],
+      [77, 'C+'], [73, 'C'], [70, 'C-'], [67, 'D+'], [63, 'D'], [60, 'D-'], [-Infinity, 'F']]
+  };
+var SG = (function () {
+    var MS_HOUR = 3600000, MS_DAY = 24 * MS_HOUR;
+    var LABELS = {
+      onTime: 'On-time vs SLA', resolution: 'Resolution rate', integrity: 'Closure integrity',
+      durability: 'Fix durability (30-day)', backlog: 'Overdue backlog',
+      timeToClose: 'Median time-to-close', responsiveness: '90-day responsiveness'
+    };
+    var NONSUB = ['unableToLocate', 'noAction', 'referred', 'insufficientInfo'];
+    function has(v) { return v !== null && v !== undefined; }
+    function pick(a, b) { return has(a) ? a : b; }
+    function toDate(v) { if (!has(v) || v === '') return null; var d = (v instanceof Date) ? v : new Date(v); return isNaN(d.getTime()) ? null : d; }
+    function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+    function median(a) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }); var m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+    function piecewise(curve, x) {
+      if (x <= curve[0][0]) return curve[0][1];
+      for (var i = 1; i < curve.length; i++) {
+        var p = curve[i - 1], q = curve[i];
+        if (x <= q[0]) return p[1] + ((x - p[0]) / (q[0] - p[0])) * (q[1] - p[1]);
+      }
+      return curve[curve.length - 1][1];
+    }
+    function shrink(value, n, prior, k) {
+      if (!has(value)) return has(prior) ? prior : null;
+      if (!has(prior) || !k) return value;
+      return (n * value + k * prior) / (n + k);
+    }
+    function wRate(rows, pred, wOf) {
+      var num = 0, den = 0;
+      for (var i = 0; i < rows.length; i++) { var w = wOf ? wOf(rows[i]) : 1; den += w; if (pred(rows[i])) num += w; }
+      return den > 0 ? (100 * num) / den : null;
+    }
+    function metersBetween(a, b) {
+      var R = 6371000, rad = Math.PI / 180;
+      var dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+      var s = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.pow(Math.sin(dLon / 2), 2);
+      return 2 * R * Math.asin(Math.sqrt(s));
+    }
+    function classifyNote(text, cfg) {
+      if (!cfg.notes.enabled || !text) return 'unclassified';
+      var s = String(text);
+      for (var i = 0; i < cfg.notes.patterns.length; i++) if (cfg.notes.patterns[i].re.test(s)) return cfg.notes.patterns[i].bucket;
+      return 'unclassified';
+    }
+    function normalize(rec, cfg, asOf) {
+      var fl = cfg.fields;
+      var created = toDate(rec[fl.created]), closed = toDate(rec[fl.closed]);
+      var service = has(rec[fl.service]) ? String(rec[fl.service]) : 'UNKNOWN';
+      var statusRaw = String(pick(rec[fl.status], pick(rec[fl.statusLegacy], ''))).toLowerCase();
+      var isClosed = closed != null || statusRaw.indexOf('clos') !== -1;
+      var due = toDate(rec[fl.due]), dueImputed = false;
+      if (!due && created) {
+        var sla = pick(cfg.fallbackSlaDays[service], cfg.defaultSlaDays);
+        if (has(sla)) { due = new Date(created.getTime() + sla * MS_DAY); dueImputed = true; }
+      }
+      var ttcHours = (created && closed) ? (closed.getTime() - created.getTime()) / MS_HOUR : null;
+      var tsMin = pick(cfg.tooSoon.perServiceMinutes[service], cfg.tooSoon.defaultMinutes);
+      var tooSoon = ttcHours !== null && ttcHours >= 0 && ttcHours * 60 < tsMin;
+      var impossibleDuration = ttcHours !== null && ttcHours < 0;
+      var reopened = fl.reopened ? Boolean(rec[fl.reopened]) : false;
+      var bucket = isClosed ? classifyNote(rec[fl.details], cfg) : 'open';
+      var inspectionDate = toDate(rec[fl.inspectionDate]);
+      var inspectionFlag = /^(y|yes|true|1)$/i.test(String(pick(rec[fl.inspectionFlag], '')));
+      var hasActivity = Boolean(inspectionDate) || inspectionFlag;
+      var activityAfterClose = (inspectionDate && closed) ? inspectionDate.getTime() > closed.getTime() + MS_HOUR : false;
+      var adminLagDays = (inspectionDate && closed && !activityAfterClose) ? (closed.getTime() - inspectionDate.getTime()) / MS_DAY : null;
+      var orderDate = toDate(rec[fl.orderDate]);
+      var dispatchLagDays = (orderDate && created) ? (orderDate.getTime() - created.getTime()) / MS_DAY : null;
+      var priorityRaw = String(pick(rec[fl.priority], '')).toUpperCase().trim();
+      var priorityWeight = pick(cfg.priorityWeights[priorityRaw], cfg.defaultPriorityWeight);
+      var overdueOpen = !isClosed && !!due && due.getTime() < asOf.getTime();
+      return {
+        id: pick(rec[fl.requestId], null), created: created, closed: closed, due: due, dueImputed: dueImputed,
+        service: service, serviceName: pick(rec[fl.serviceName], null), agency: pick(rec[fl.agency], 'UNKNOWN'),
+        isClosed: isClosed, ttcHours: ttcHours, tooSoon: tooSoon, impossibleDuration: impossibleDuration, reopened: reopened,
+        bucket: bucket, hasActivity: hasActivity, activityAfterClose: activityAfterClose,
+        adminLagDays: adminLagDays, dispatchLagDays: dispatchLagDays,
+        priorityRaw: priorityRaw, priorityWeight: priorityWeight,
+        addressId: pick(rec[fl.addressId], null), lat: Number(rec[fl.lat]), lon: Number(rec[fl.lon]),
+        overdueOpen: overdueOpen,
+        daysOverdue: overdueOpen ? (asOf.getTime() - due.getTime()) / MS_DAY : 0,
+        slaDays: (created && due) ? (due.getTime() - created.getTime()) / MS_DAY : null,
+        onTime: (isClosed && closed && due) ? (closed.getTime() <= due.getTime() && !tooSoon && !impossibleDuration) : false,
+        excluded: cfg.notes.excludeBuckets.indexOf(bucket) !== -1
+      };
+    }
+    function tagRecurrence(all, cfg, asOf) {
+      if (!cfg.durability.enabled) return;
+      var winMs = cfg.durability.windowDays * MS_DAY, byKey = {};
+      all.forEach(function (r) {
+        if (!r.created) return;
+        var key = r.service + '|' + (has(r.addressId) ? r.addressId : 'GEO');
+        (byKey[key] || (byKey[key] = [])).push(r);
+      });
+      all.forEach(function (r) {
+        r.recurred = false; r.durabilityEligible = false;
+        if (!r.isClosed || !r.closed || r.excluded) return;
+        if (cfg.durability.exemptServices.indexOf(r.service) !== -1) return;
+        if (asOf.getTime() - r.closed.getTime() < winMs) return;
+        r.durabilityEligible = true;
+        var key = r.service + '|' + (has(r.addressId) ? r.addressId : 'GEO');
+        var cands = byKey[key] || [];
+        for (var i = 0; i < cands.length; i++) {
+          var c = cands[i];
+          if (c === r || !c.created) continue;
+          var dt = c.created.getTime() - r.closed.getTime();
+          if (dt <= 0 || dt > winMs) continue;
+          if (r.addressId && c.addressId && r.addressId === c.addressId) { r.recurred = true; return; }
+          if (!r.addressId || !c.addressId) {
+            if (isFinite(r.lat) && isFinite(c.lat) && metersBetween(r, c) <= cfg.durability.matchRadiusMeters) { r.recurred = true; return; }
+          }
+        }
+      });
+    }
+    function computeRawIndicators(requests, cfg, asOf) {
+      var at = (asOf instanceof Date) ? asOf : new Date(asOf);
+      var windowStart = new Date(at.getTime() - cfg.windowDays * MS_DAY);
+      var all = requests.map(function (r) { return normalize(r, cfg, at); });
+      tagRecurrence(all, cfg, at);
+      var inWindow = all.filter(function (r) { return r.created && r.created >= windowStart && r.created <= at; });
+      var rows = inWindow.filter(function (r) { return !r.excluded; });
+      var closures = rows.filter(function (r) { return r.isClosed; });
+      var cnt = function (a, fn) { return a.filter(fn).length; };
+
+      var bucketCounts = {};
+      inWindow.filter(function (x) { return x.isClosed; }).forEach(function (r) { bucketCounts[r.bucket] = (bucketCounts[r.bucket] || 0) + 1; });
+      var agencyCounts = {};
+      rows.forEach(function (r) {
+        var a = agencyCounts[r.agency] || (agencyCounts[r.agency] = { n: 0, closed: 0, onTime: 0, dueN: 0 });
+        a.n++; if (r.isClosed) a.closed++;
+        if (r.due && (r.due <= at || r.onTime)) { a.dueN++; if (r.onTime) a.onTime++; }
+      });
+      var closedInWindow = cnt(inWindow, function (x) { return x.isClosed; });
+      var flags = {
+        total: rows.length,
+        duplicatesExcluded: inWindow.length - rows.length,
+        missingDueDate: cnt(rows, function (r) { return !r.due; }),
+        imputedDueDate: cnt(rows, function (r) { return r.dueImputed; }),
+        tooSoonClosures: cnt(closures, function (r) { return r.tooSoon; }),
+        impossibleDurations: cnt(rows, function (r) { return r.impossibleDuration; }),
+        reopened: cnt(rows, function (r) { return r.reopened; }),
+        overdueOpen: cnt(rows, function (r) { return r.overdueOpen; }),
+        nonSubstantiveClosures: cnt(closures, function (r) { return NONSUB.indexOf(r.bucket) !== -1; }),
+        uncorroboratedClosures: cnt(closures, function (r) { return !r.hasActivity; }),
+        activityAfterClose: cnt(closures, function (r) { return r.activityAfterClose; }),
+        medianAdminLagDays: median(closures.map(function (r) { return r.adminLagDays; }).filter(has)),
+        medianDispatchLagDays: median(rows.map(function (r) { return r.dispatchLagDays; }).filter(has)),
+        closureBuckets: bucketCounts, byAgency: agencyCounts,
+        duplicateShare: closedInWindow ? (inWindow.length - rows.length) / closedInWindow : 0
+      };
+
+      var dueCohort = rows.filter(function (r) { return r.due && (r.due <= at || r.onTime); });
+      var onTime = {
+        n: dueCohort.length,
+        value: wRate(dueCohort, function (r) { return r.onTime; }, function (r) { return r.priorityWeight; }),
+        unweighted: wRate(dueCohort, function (r) { return r.onTime; }),
+        serviceMix: {}
+      };
+      dueCohort.forEach(function (r) {
+        var s = onTime.serviceMix[r.service] || (onTime.serviceMix[r.service] = { n: 0, onTime: 0 });
+        s.n++; if (r.onTime) s.onTime++;
+      });
+
+      var mature = rows.filter(function (r) {
+        return (at.getTime() - r.created.getTime()) / MS_DAY >= cfg.maturityDays || (r.due && r.due < at);
+      });
+      var resolution = { n: mature.length, value: mature.length ? (100 * cnt(mature, function (r) { return r.isClosed; })) / mature.length : null };
+
+      var penalty = 0;
+      closures.forEach(function (r) {
+        var p = 0;
+        if (r.tooSoon) p += cfg.integrityWeights.tooSoon;
+        if (r.impossibleDuration) p += cfg.integrityWeights.impossibleDuration;
+        if (r.reopened) p += cfg.integrityWeights.reopened;
+        if (cfg.notes.enabled) p += (cfg.notes.penalties[r.bucket] || 0);
+        if (cfg.corroboration.enabled && !r.hasActivity && cfg.corroboration.requiresFieldActivity.indexOf(r.service) !== -1) p += cfg.corroboration.missingActivityPenalty;
+        if (cfg.corroboration.enabled && cfg.corroboration.flagActivityAfterClose && r.activityAfterClose) p += 0.5;
+        penalty += Math.min(1, p);
+      });
+      var integrity = { n: closures.length, value: closures.length ? 100 * (1 - penalty / closures.length) : null };
+
+      var durCohort = all.filter(function (r) { return r.durabilityEligible; });
+      var durability = {
+        n: durCohort.length,
+        value: durCohort.length ? (100 * cnt(durCohort, function (r) { return !r.recurred; })) / durCohort.length : null,
+        recurred: cnt(durCohort, function (r) { return r.recurred; })
+      };
+
+      var allOverdue = all.filter(function (r) { return r.overdueOpen && !r.excluded; });
+      var weightedOverdue = allOverdue.reduce(function (s, r) { return s + (r.daysOverdue > 90 ? 3 : r.daysOverdue > 30 ? 2 : 1); }, 0);
+      var backlog = { n: rows.length, value: rows.length ? (100 * weightedOverdue) / rows.length : null, weightedOverdue: weightedOverdue, countOverdue: allOverdue.length };
+
+      var ratios = closures.filter(function (r) { return !r.tooSoon && !r.impossibleDuration && r.slaDays > 0 && has(r.ttcHours); })
+        .map(function (r) { return clamp(r.ttcHours / 24 / r.slaDays, 0, 10); });
+      var timeToClose = { n: ratios.length, value: median(ratios) };
+      var closedDays = closures.filter(function (r) { return !r.tooSoon && !r.impossibleDuration && has(r.ttcHours); })
+        .map(function (r) { return r.ttcHours / 24; });
+
+      var rDays = cfg.responsiveness.recentDays;
+      var recentStart = new Date(at.getTime() - rDays * MS_DAY), priorStart = new Date(at.getTime() - 2 * rDays * MS_DAY);
+      var recentCohort = dueCohort.filter(function (r) { return r.due >= recentStart; });
+      var priorCohort = dueCohort.filter(function (r) { return r.due >= priorStart && r.due < recentStart; });
+      var pw = function (r) { return r.priorityWeight; }, ot = function (r) { return r.onTime; };
+      var responsiveness = { n: recentCohort.length, recentRate: wRate(recentCohort, ot, pw), priorRate: wRate(priorCohort, ot, pw), value: wRate(recentCohort, ot, pw) };
+
+      return {
+        raw: { onTime: onTime, resolution: resolution, integrity: integrity, durability: durability, backlog: backlog, timeToClose: timeToClose, responsiveness: responsiveness },
+        flags: flags, rowsInWindow: rows.length,
+        medianCloseDays: median(closedDays), openCount: cnt(rows, function (r) { return !r.isClosed; })
+      };
+    }
+    function gradeFromScore(score, bands) {
+      for (var i = 0; i < bands.length; i++) if (score >= bands[i][0]) return bands[i][1];
+      return 'F';
+    }
+    function scoreUnit(requests, cfg, asOf, priors) {
+      var res = computeRawIndicators(requests, cfg, asOf), raw = res.raw, flags = res.flags, k = cfg.shrinkageK, parts = [];
+      var priorVal = function (key, field) {
+        if (!priors || !priors[key]) return null;
+        var v = priors[key][field || 'value'];
+        return has(v) ? v : null;
+      };
+      var push = function (key, rawValue, n, score, rawDisplay, notes) {
+        parts.push({ key: key, label: LABELS[key], weight: cfg.weights[key], rawValue: rawValue, rawDisplay: rawDisplay, n: n, score: score, notes: notes || [] });
+      };
+
+      // On-time — priority-weighted, optionally service-mix standardized.
+      var ot = raw.onTime, otPrior = priorVal('onTime'), otNotes = [], adjusted = ot.value;
+      if (cfg.mixAdjustOnTime && priors && priors.onTime && priors.onTime.serviceMix && has(ot.value) && ot.n >= cfg.mixAdjustMinN) {
+        var poolMix = priors.onTime.serviceMix, expNum = 0, expDen = 0;
+        Object.keys(ot.serviceMix).forEach(function (svc) {
+          var s = ot.serviceMix[svc], p = poolMix[svc];
+          if (p && p.n > 0) { expNum += s.n * (100 * p.onTime / p.n); expDen += s.n; }
+        });
+        if (expDen >= cfg.mixAdjustMinN) {
+          var expected = expNum / expDen;
+          adjusted = clamp(has(otPrior) ? otPrior + (ot.value - expected) : ot.value - expected + 50, 0, 100);
+          if (Math.abs(adjusted - ot.value) >= 1)
+            otNotes.push('mix-adjusted: expected ' + expected.toFixed(0) + '% for this request mix, observed ' + ot.value.toFixed(0) + '%');
+        }
+      }
+      var otShrunk = shrink(adjusted, ot.n, otPrior, k);
+      if (has(adjusted) && has(otPrior) && Math.abs(otShrunk - adjusted) >= 1) otNotes.push('regressed toward ANC average (n=' + ot.n + ')');
+      if (has(ot.unweighted) && has(ot.value) && Math.abs(ot.value - ot.unweighted) >= 2) otNotes.push('priority-weighted (unweighted ' + ot.unweighted.toFixed(0) + '%)');
+      push('onTime', ot.value, ot.n, has(otShrunk) ? clamp(otShrunk, 0, 100) : null, has(ot.value) ? ot.value.toFixed(1) + '%' : 'no data', otNotes);
+
+      ['resolution', 'integrity', 'durability'].forEach(function (key) {
+        var value = raw[key].value, n = raw[key].n, prior = priorVal(key), notes = [];
+        var shrunk = shrink(value, n, prior, k);
+        if (has(value) && has(prior) && Math.abs(shrunk - value) >= 1)
+          notes.push('regressed toward ANC average (' + value.toFixed(0) + ' → ' + shrunk.toFixed(0) + ', n=' + n + ')');
+        if (key === 'integrity' && flags.nonSubstantiveClosures) notes.push(flags.nonSubstantiveClosures + ' non-substantive dispositions');
+        if (key === 'durability' && raw.durability.recurred) notes.push(raw.durability.recurred + ' closures recurred at the same address');
+        push(key, value, n, has(shrunk) ? clamp(shrunk, 0, 100) : null, has(value) ? value.toFixed(1) + '%' : 'no data', notes);
+      });
+
+      var b = raw.backlog, bs = shrink(b.value, b.n, priorVal('backlog'), k);
+      push('backlog', b.value, b.n, has(bs) ? piecewise(cfg.backlogCurve, bs) : null,
+        has(b.value) ? b.countOverdue + ' overdue open (index ' + b.value.toFixed(1) + '/100 reqs)' : 'no data',
+        b.weightedOverdue > b.countOverdue ? ['long-overdue requests weighted up'] : []);
+
+      var t = raw.timeToClose, ts = shrink(t.value, t.n, priorVal('timeToClose'), k);
+      push('timeToClose', t.value, t.n, has(ts) ? piecewise(cfg.ttcCurve, ts) : null,
+        has(t.value) ? (t.value * 100).toFixed(0) + '% of SLA' : 'no data', []);
+
+      var rp = raw.responsiveness, rPrior = priorVal('responsiveness', 'recentRate');
+      if (!has(rPrior)) rPrior = priorVal('onTime');
+      var rScore = shrink(rp.recentRate, rp.n, rPrior, k), rNotes = [];
+      if (has(rScore) && has(rp.recentRate) && has(rp.priorRate)) {
+        var trend = clamp(((rp.recentRate - rp.priorRate) / 100) * cfg.responsiveness.trendGain,
+          -cfg.responsiveness.trendCapPoints, cfg.responsiveness.trendCapPoints);
+        rScore = clamp(rScore + trend, 0, 100);
+        if (Math.abs(trend) >= 1) rNotes.push((trend > 0 ? 'improving' : 'declining') + ' vs prior 90 days (' + (trend > 0 ? '+' : '') + trend.toFixed(0) + ' pts)');
+      }
+      push('responsiveness', rp.recentRate, rp.n, rScore, has(rp.recentRate) ? rp.recentRate.toFixed(1) + '% recent on-time' : 'no data', rNotes);
+
+      var usable = parts.filter(function (p) { return has(p.score); });
+      var wSum = usable.reduce(function (s, p) { return s + p.weight; }, 0);
+      var score = wSum > 0 ? usable.reduce(function (s, p) { return s + (p.weight / wSum) * p.score; }, 0) : null;
+      parts.forEach(function (p) {
+        p.effectiveWeight = (has(p.score) && wSum > 0) ? p.weight / wSum : 0;
+        p.contribution = has(p.score) ? p.effectiveWeight * p.score : 0;
+        if (!has(p.score)) p.notes.push('insufficient data — excluded, weights renormalized');
+      });
+      var conf = 'low';
+      for (var i = 0; i < cfg.confidenceBands.length; i++) if (flags.total >= cfg.confidenceBands[i][0]) { conf = cfg.confidenceBands[i][1]; break; }
+      var alerts = [];
+      if (flags.duplicateShare > cfg.notes.duplicateAlertShare) alerts.push((flags.duplicateShare * 100).toFixed(0) + '% of closures tagged duplicate — verify these are genuine');
+      if (flags.activityAfterClose) alerts.push(flags.activityAfterClose + ' closures show field activity dated after the closure');
+      if (has(flags.medianAdminLagDays) && flags.medianAdminLagDays > 7) alerts.push('median ' + flags.medianAdminLagDays.toFixed(0) + '-day lag between field activity and ticket closure');
+      return {
+        score: has(score) ? Math.round(score * 10) / 10 : null,
+        grade: has(score) ? gradeFromScore(score, cfg.gradeBands) : '—',
+        confidence: conf, n: flags.total, breakdown: parts, flags: flags, alerts: alerts,
+        medianCloseDays: res.medianCloseDays, openCount: res.openCount, windowN: res.rowsInWindow
+      };
+    }
+    function scoreAll(byUnit, cfg, asOf, groupOf) {
+      var toGroup = groupOf || function (id) { return String(id).replace(/\d+$/, '') || 'ALL'; };
+      var pools = {}, units = Object.keys(byUnit);
+      units.forEach(function (u) {
+        var g = toGroup(u);
+        pools[g] = (pools[g] || []).concat(byUnit[u]);
+      });
+      var priorsByGroup = {};
+      Object.keys(pools).forEach(function (g) { priorsByGroup[g] = computeRawIndicators(pools[g], cfg, asOf).raw; });
+      var out = {};
+      units.forEach(function (u) {
+        out[u] = scoreUnit(byUnit[u], cfg, asOf, priorsByGroup[toGroup(u)]);
+        out[u].priorGroup = toGroup(u);
+      });
+      return out;
+    }
+    // Validate DETAILS before trusting it as a disposition note.
+    function profileNotes(requests, cfg) {
+      var vals = requests.map(function (r) { return String(pick(r[cfg.fields.details], '')).trim(); }).filter(Boolean);
+      var counts = {}, buckets = {};
+      vals.forEach(function (v) { counts[v] = (counts[v] || 0) + 1; buckets[classifyNote(v, cfg)] = (buckets[classifyNote(v, cfg)] || 0) + 1; });
+      var distinct = Object.keys(counts).length;
+      var unclassShare = vals.length ? (buckets.unclassified || 0) / vals.length : 1;
+      var ratio = vals.length ? distinct / vals.length : 0;
+      var verdict = !vals.length ? 'empty' : (ratio < 0.02 ? 'boilerplate' : (unclassShare > 0.6 ? 'unclassified' : 'usable'));
+      return {
+        records: requests.length, populated: vals.length,
+        populatedShare: requests.length ? vals.length / requests.length : 0,
+        distinct: distinct, distinctPerPopulated: ratio,
+        bucketCoverage: buckets, unclassifiedShare: unclassShare, verdict: verdict
+      };
+    }
+    return { scoreAll: scoreAll, scoreUnit: scoreUnit, computeRawIndicators: computeRawIndicators, gradeFromScore: gradeFromScore, profileNotes: profileNotes, classifyNote: classifyNote };
+  })();;
+var ATD311 = (function () {
+  var GIS = 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA';
+  var SR = GIS + '/ServiceRequests/MapServer';
+  var SMD_LAYER = GIS + '/Administrative_Other_Boundaries_WebMercator/MapServer/55/query';
+  var FIELDS = 'SERVICEREQUESTID,SERVICECODE,SERVICECODEDESCRIPTION,ORGANIZATIONACRONYM,ADDDATE,RESOLUTIONDATE,SERVICEDUEDATE,SERVICEORDERDATE,SERVICEORDERSTATUS,STATUS_CODE,PRIORITY,INSPECTIONFLAG,INSPECTIONDATE,MARADDRESSREPOSITORYID,STREETADDRESS,LATITUDE,LONGITUDE,DETAILS';
+  var DAY = 864e5;
+  function post(url, params, tries) {
+    var body = new URLSearchParams(params), n = 0;
+    function go() {
+      return fetch(url, { method: 'POST', body: body }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) { if (j.error) throw new Error(j.error.message || 'query error'); return j; })
+        .catch(function (e) { if (++n >= (tries || 3)) throw e; return new Promise(function (ok) { setTimeout(ok, 500 * n); }).then(go); });
+    }
+    return go();
+  }
+  var layersP = null;
+  function layers() {
+    if (!layersP) layersP = fetch(SR + '?f=json').then(function (r) { return r.json(); }).then(function (j) {
+      var out = { years: {} };
+      (j.layers || []).forEach(function (l) { var y = (l.name.match(/ - (\d{4})$/) || [])[1]; if (y) out.years[y] = l.id; });
+      return out;
+    });
+    return layersP;
+  }
+  var smdsP = null;
+  function smds() {
+    if (!smdsP) smdsP = post(SMD_LAYER, { where: "SMD_ID LIKE '1A%'", outFields: 'SMD_ID', outSR: '4326', f: 'json' }).then(function (j) {
+      return (j.features || []).map(function (f) { return { id: f.attributes.SMD_ID, rings: f.geometry.rings }; })
+        .sort(function (a, b) { return a.id.localeCompare(b.id); });
+    });
+    return smdsP;
+  }
+  function smdRequests(layerId, smd) {
+    var rows = [];
+    function next(offset) {
+      return post(SR + '/' + layerId + '/query', {
+        where: '1=1', outFields: FIELDS, returnGeometry: 'false', geometry: JSON.stringify({ rings: smd.rings, spatialReference: { wkid: 4326 } }),
+        geometryType: 'esriGeometryPolygon', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', orderByFields: 'OBJECTID',
+        resultOffset: String(offset), resultRecordCount: '1000', f: 'json'
+      }).then(function (j) {
+        var fs = j.features || [];
+        fs.forEach(function (f) { var a = f.attributes; a.__smd = smd.id; rows.push(a); });
+        if (fs.length && (j.exceededTransferLimit || fs.length === 1000) && offset < 60000) return next(offset + fs.length);
+        return rows;
+      });
+    }
+    return next(0);
+  }
+  function statusClass(s) {
+    s = String(s || '');
+    if (/duplicate/i.test(s)) return 'dup';
+    if (/cancel/i.test(s)) return 'void';
+    if (/transfer/i.test(s)) return 'xfer';
+    if (/^closed$/i.test(s)) return 'closed';
+    if (/open|progress|pending|new/i.test(s)) return 'open';
+    return 'void';
+  }
+  function tidy(a) {
+    return { id: a.SERVICEREQUESTID, type: a.SERVICECODEDESCRIPTION || 'Service request', agency: a.ORGANIZATIONACRONYM || '',
+      added: a.ADDDATE || null, closed: a.RESOLUTIONDATE || null, due: a.SERVICEDUEDATE || null, status: a.SERVICEORDERSTATUS || '',
+      cls: statusClass(a.SERVICEORDERSTATUS), address: a.STREETADDRESS || '', lat: a.LATITUDE, lng: a.LONGITUDE, smd: a.__smd, raw: a };
+  }
+  function load(period, onProgress) {
+    return Promise.all([layers(), smds()]).then(function (r) {
+      var L = r[0], now = new Date(), years = [], asOf;
+      if (period === 'window') { asOf = now; years.push(String(now.getFullYear())); }
+      else { years.push(String(period)); var end = new Date(+period, 11, 31, 23, 59, 59); asOf = end < now ? end : now; }
+      var jobs = [], done = 0;
+      years.forEach(function (yr) { if (L.years[yr] != null) r[1].forEach(function (s) { jobs.push({ layer: L.years[yr], smd: s }); }); });
+      if (!jobs.length) throw new Error('That period is not available from DC yet.');
+      return Promise.all(jobs.map(function (j) {
+        return smdRequests(j.layer, j.smd).then(function (rows) { done++; if (onProgress) onProgress(done, jobs.length); return rows; });
+      })).then(function (parts) {
+        var seen = {}, all = [];
+        parts.forEach(function (p) { p.forEach(function (a) { var k = a.SERVICEREQUESTID; if (k && seen[k]) return; if (k) seen[k] = 1; if (a.LATITUDE && a.LONGITUDE) all.push(tidy(a)); }); });
+        var windowStart = asOf.getTime() - GRADE_CFG.windowDays * DAY;
+        return { requests: all, smds: r[1], asOf: asOf, period: period, windowStart: windowStart,
+          inWindow: all.filter(function (q) { return q.added && q.added >= windowStart && q.added <= asOf.getTime(); }),
+          years: Object.keys(L.years).sort().reverse() };
+      });
+    });
+  }
+  function gradeRecord(q) {
+    var a = q.raw, st = String(a.SERVICEORDERSTATUS || a.STATUS_CODE || '').toUpperCase();
+    var open = /OPEN|PROGRESS|PENDING|NEW/.test(st) || st === '';
+    return Object.assign({}, a, { SERVICEORDERSTATUS: open ? 'OPEN' : 'CLOSED', SERVICECODE: a.SERVICECODE || q.type, LATITUDE: q.lat, LONGITUDE: q.lng });
+  }
+  function config(records) {
+    var cfg = JSON.parse(JSON.stringify(GRADE_CFG, function (k, v) { return v instanceof RegExp ? undefined : v; }));
+    cfg.notes.patterns = GRADE_CFG.notes.patterns;
+    var prof = SG.profileNotes(records, GRADE_CFG);
+    cfg.notes.enabled = prof.verdict === 'usable'; cfg._notesVerdict = prof.verdict;
+    return cfg;
+  }
+  function grade(data) {
+    var byUnit = {}, all = [];
+    data.smds.forEach(function (s) { byUnit[s.id] = []; });
+    data.requests.forEach(function (q) { if (byUnit[q.smd]) { var g = gradeRecord(q); byUnit[q.smd].push(g); all.push(g); } });
+    var cfg = config(all), out = SG.scoreAll(byUnit, cfg, data.asOf, function () { return '1A'; });
+    var anc = SG.scoreUnit(all, cfg, data.asOf, SG.computeRawIndicators(all, cfg, data.asOf).raw);
+    var ranked = Object.keys(out).filter(function (id) { return out[id].score != null; }).sort(function (a, b) { return out[b].score - out[a].score; });
+    ranked.forEach(function (id) {
+      var sc = out[id].score, above = 0, same = 0;
+      ranked.forEach(function (o) { if (out[o].score > sc) above++; else if (out[o].score === sc) same++; });
+      out[id].rank = above + 1; out[id].tied = same > 1; out[id].of = ranked.length;
+    });
+    return { smd: out, anc: anc, cfg: cfg };
+  }
+  function part(res, key) { var p = (res.breakdown || []).filter(function (x) { return x.key === key; })[0]; return p || null; }
+  function topTypes(reqs, n) {
+    var c = {}; reqs.forEach(function (r) { if (r.cls !== 'dup' && r.cls !== 'void') c[r.type] = (c[r.type] || 0) + 1; });
+    return Object.keys(c).map(function (k) { return [k, c[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n || 5);
+  }
+  var COLORS = { 'A+': '#178a4c', 'A': '#1f9d55', 'A-': '#2fa862', 'B+': '#5faf3d', 'B': '#7bb03a', 'B-': '#9bb038', 'C+': '#c8a51f', 'C': '#d69412', 'C-': '#d9820f', 'D+': '#d96a12', 'D': '#cf5420', 'D-': '#c74d24', 'F': '#c0392b' };
+  function gradeColor(g) { return COLORS[g] || '#9aa6b4'; }
+  function show(g) { return String(g).replace('-', '−'); }
+  return { load: load, layers: layers, smds: smds, grade: grade, part: part, topTypes: topTypes, gradeColor: gradeColor, show: show, windowDays: GRADE_CFG.windowDays, weights: GRADE_CFG.weights, DAY: DAY };
+})();
+</script><script>(function () {
+  var MY_SMD = '1A06';
+  var root = document.getElementById('atd-ts'); if (!root || root._on) return; root._on = 1;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function put(id, v) { var e = $(id); if (e) { e.textContent = v; e.classList.remove('atd-ts__skel'); } }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  var KEY = 'atd311w:' + MY_SMD, TTL = 6 * 36e5;
+  function summarize(data) {
+    var g = ATD311.grade(data), mine = g.smd[MY_SMD], ot = ATD311.part(mine, 'onTime');
+    var mineReqs = data.inWindow.filter(function (r) { return r.smd === MY_SMD; });
+    var newest = Math.max.apply(null, data.requests.map(function (r) { return r.added || 0; }));
+    return { t: Date.now(), grade: mine.grade, score: mine.score, rank: mine.rank, tied: mine.tied, of: mine.of, conf: mine.confidence,
+      ancGrade: g.anc.grade, ancScore: g.anc.score, n: mine.n, open: mine.openCount, med: mine.medianCloseDays,
+      onTime: ot && ot.rawValue != null ? ot.rawValue : null, top: ATD311.topTypes(mineReqs, 4), newest: newest > 0 ? newest : null };
+  }
+  function show(s) {
+    var letter = $('ts-letter');
+    letter.textContent = ATD311.show(s.grade); letter.style.background = ATD311.gradeColor(s.grade);
+    put('ts-gline', 'Grade ' + ATD311.show(s.grade) + ' · ' + Math.round(s.score) + ' out of 100');
+    put('ts-gsub', (s.rank ? (s.tied ? 'Tied for ' : 'Ranks ') + ordinal(s.rank) + ' of ' + s.of + ' districts in ANC 1A. ' : '') +
+      'ANC 1A as a whole: ' + ATD311.show(s.ancGrade) + ' (' + Math.round(s.ancScore) + '). ' + s.conf.charAt(0).toUpperCase() + s.conf.slice(1) + ' confidence.');
+    put('ts-n', s.n.toLocaleString()); put('ts-open', s.open.toLocaleString());
+    put('ts-med', s.med == null ? '—' : (s.med < 10 ? s.med.toFixed(1) : Math.round(s.med)));
+    put('ts-ontime', s.onTime != null ? Math.round(s.onTime) + '%' : '—');
+    var max = s.top.length ? s.top[0][1] : 1;
+    $('ts-issues').innerHTML = s.top.map(function (x) {
+      return '<li><span>' + esc(x[0]) + '</span><em>' + x[1] + '</em><div class="atd-ts__bar"><i style="width:' + Math.max(4, Math.round(100 * x[1] / max)) + '%"></i></div></li>';
+    }).join('') || '<li><span>No requests in this period.</span></li>';
+    if (s.newest) put('ts-note', 'Source: DC 311 service requests, Open Data DC, through ' + new Date(s.newest).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '.');
+    root.classList.remove('is-error'); root.setAttribute('aria-busy', 'false');
+  }
+  function cached() { try { var c = JSON.parse(localStorage.getItem(KEY)); return c && c.grade ? c : null; } catch (e) { return null; } }
+  function start() {
+    root.classList.remove('is-error');
+    var c = cached();
+    if (c) show(c);
+    if (c && Date.now() - c.t < TTL) return;
+    ATD311.load('window').then(function (data) {
+      var s = summarize(data); show(s);
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    }).catch(function (e) { window.__err = e; if (!c) root.classList.add('is-error'); });
+  }
+  $('ts-retry').addEventListener('click', function (e) { e.preventDefault(); start(); });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '600px' });
+    io.observe(root);
+  } else start();
+})();
+</script></body></html>
