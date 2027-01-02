@@ -86,6 +86,20 @@ const test = (n, f) => Promise.resolve().then(f).then(() => console.log('ok   ' 
   });
   await test('CSV escapes formulas and commas', () => assert.ok(D.csv([rq({ address: '=1+1, x' })], now).includes("\"'=1+1, x\"")));
 
+  await test('website: last 180 days reaches back past January 1, and the grade is the year just ended', async () => {
+    const at = +new Date('2027-01-01T18:00:00-05:00'), Real = Date, el = { querySelectorAll: () => [], getElementById: () => null, readyState: 'complete', head: { appendChild: s => setTimeout(s.onload, 0) }, createElement: () => ({}) };
+    const row = (id, t, o) => Object.assign({ id, type: 'Pothole', typeRaw: 'Pothole', code: 'S1', smd: '1A06', agency: 'DDOT', open: false, status: 'Closed', statusRaw: 'Closed', setAside: false, addedRaw: t, resolvedRaw: t + DAY, dueRaw: t + 5 * DAY, address: '—', addressId: 1e6 + id, lat: 38.93, lng: -77.03 }, o);
+    const last = Array.from({ length: 300 }, (_, i) => row(i, at - (i + 1) * DAY)), ctx = { period: 'window', requests: [{ id: 'new', added: at - H, smd: '1A06' }], asOf: new Date(at), windowStart: at - 180 * DAY };
+    ctx.inWindow = ctx.requests.slice();
+    const win = { ATD311: { load: async () => ctx, grade: () => ({ smd: { '1A06': { n: 1 } }, anc: {} }), part: u => u } };
+    class Fake extends Real { constructor(...a) { a.length ? super(...a) : super(at); } static now() { return at; } }
+    new Function('window', 'document', 'localStorage', 'CH311_CONFIG', 'CH311_ENGINE', 'CH311_DATA', 'fetch', 'Date', require('fs').readFileSync(require('path').join(__dirname, '../embed/commissioner-311.js'), 'utf8'))(
+      win, el, { getItem: () => null, removeItem() {}, setItem() {} }, cfg, E, { unpackSnapshot: () => [], locator: () => 0, shape: () => last, joinRenamed: r => r }, async () => ({ json: async () => ({ generated: at }) }), Fake);
+    const r = await win.ATD311.load('window'), first = Math.min(...r.inWindow.map(q => q.added));
+    assert.equal(r.inWindow.length, 181); assert.ok(first >= at - 180 * DAY && first < at - 179 * DAY);
+    assert.equal(r.live.p.year, 2026); assert.ok(r.live.p.whole); assert.equal(win.ATD311.grade(r).smd['1A06'].grade, 'A+');
+  });
+
   // A stand-in for DC's server: stalls sometimes, splits years across layers.
   const db = { 18: 1200, 21: 2500, 22: 40 }, calls = {}; let hang = true, dead = false; const jan = Date.parse('2027-01-10T17:00:00Z');
   global.fetch = (u, o) => new Promise((ok, no) => {

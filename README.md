@@ -29,6 +29,17 @@ GitHub Pages serves these files as they are.
   phone numbers in `config.js`. The 2027–2029 names came from openanc.org; confirm them with the Board of Elections.
 - **Redistricting:** change `smdLayer` in `config.js`.
 
+## On anthonythomasdavisanc.com
+
+`embed/commissioner-311.js` puts these grades on the 1A06 dashboard page (`/311-dashboard`) and on the 311 card on the home page.
+Each of those pages loads it from its own **Page Settings > Advanced > Page Header Code Injection** in Squarespace:
+
+```html
+<script src="https://dc311.columbiaheightsdata.com/embed/commissioner-311.js"></script>
+```
+
+It also makes "last 180 days" on those pages reach back into the previous year. Nothing to do each January.
+
 ## Renamed request types
 
 DC sometimes renames a type but keeps its service code (Rodent Inspection and Treatment became DC Health Rodent & Vector

@@ -1,7 +1,8 @@
-/* Puts the DC 311 Requests dashboard's own grades on anthonythomasdavisanc.com/311-dashboard.
- * That page has its own layout and an older grading engine written into it. This file replaces only
- * the grading, using the engine, settings and records of this dashboard, so both always agree.
- * Loaded from the page's header:  <script src="https://dc311.columbiaheightsdata.com/embed/commissioner-311.js"></script> */
+/* Puts the DC 311 Requests dashboard's own grades on anthonythomasdavisanc.com: the 1A06 dashboard
+ * (/311-dashboard) and the 311 card on the home page. Those have their own layout and an older grading
+ * engine written into them. This file replaces only the grading, using the engine, settings and records
+ * of this dashboard, so all of them agree. It also makes "last 180 days" reach back past January 1.
+ * Loaded from each page's own header:  <script src="https://dc311.columbiaheightsdata.com/embed/commissioner-311.js"></script> */
 (function () {
   var HOME = 'https://dc311.columbiaheightsdata.com/', page = null, ready = null, runs = {};
   function add(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HOME + src + '?d=' + new Date().toISOString().slice(0, 10); s.onload = ok; s.onerror = function () { no(new Error('Could not load ' + src)); }; document.head.appendChild(s); }); }
@@ -27,11 +28,52 @@
       var p = dates(period), cur = p.year === CH311_ENGINE.period(Date.now(), CH311_CONFIG).year;
       return runs[p.year] || (runs[p.year] = records(p, cur).then(function (r) {
         var prior = r.some(function (x) { return x.addedRaw < p.priorEnd - 200 * 864e5; }), at = cur ? Date.now() : p.end;
-        return { p: p, smd: CH311_ENGINE.gradeAll(r, CH311_CONFIG, at, prior, p).smd,
+        return { p: p, rows: r, smd: CH311_ENGINE.gradeAll(r, CH311_CONFIG, at, prior, p).smd,
           anc: CH311_ENGINE.gradeAll(r.map(function (x) { return Object.assign({}, x, { smd: 'ANC' }); }), CH311_CONFIG, at, prior, p).smd.ANC };
       }).catch(function (e) { delete runs[p.year]; throw e; }));
     });
   }
+
+  // DC keeps one feed per calendar year and the pages read only the current one, so for the first half of
+  // a year "last 180 days" would begin on January 1. Add the days before that from last year's records.
+  function reachBack(ctx, rows) {
+    if (!ctx || ctx.period !== 'window' || !ctx.requests) return;
+    var end = +ctx.asOf, jan = Date.UTC(new Date(end - 5 * 36e5).getUTCFullYear(), 0, 1, 5), from = +ctx.windowStart, have = {};
+    if (from >= jan) return;
+    ctx.requests.forEach(function (q) { have[q.id] = 1; });
+    var cls = { Duplicate: 'dup', Canceled: 'void', Transferred: 'xfer', Closed: 'closed' };
+    var more = rows.filter(function (r) { return r.addedRaw >= from && r.addedRaw < jan && !have[r.id]; }).map(function (r) {
+      var agency = r.agency === 'Not listed' ? '' : r.agency, address = r.address === '—' ? '' : r.address;
+      return { id: r.id, type: r.type, agency: agency, added: r.addedRaw, closed: r.resolvedRaw || null, due: r.dueRaw || null, status: r.statusRaw,
+        cls: cls[r.status] || 'open', address: address, lat: r.lat, lng: r.lng, smd: r.smd, raw: {
+          SERVICEREQUESTID: r.id, SERVICECODE: r.code, SERVICECODEDESCRIPTION: r.type, ORGANIZATIONACRONYM: agency, ADDDATE: r.addedRaw,
+          RESOLUTIONDATE: r.resolvedRaw || null, SERVICEDUEDATE: r.dueRaw || null, SERVICEORDERSTATUS: r.statusRaw, PRIORITY: r.priority,
+          MARADDRESSREPOSITORYID: r.addressId, STREETADDRESS: address, LATITUDE: r.lat, LONGITUDE: r.lng, __smd: r.smd } };
+    });
+    ctx.requests = ctx.requests.concat(more);
+    if (ctx.inWindow) ctx.inWindow = ctx.inWindow.concat(more);
+  }
+
+  // ---- the card on the home page ----
+  // It keeps its last result in the visitor's browser for six hours. Only results graded here are trusted,
+  // so one saved by the older engine is thrown out. `mark` says which result that is and the days it graded.
+  var CARD = 'atd311w:1A06', MARK = 'atd311w:graded';
+  function kept(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  (function () { var c = kept(CARD), m = kept(MARK); if (c && !(m && m.t === c.t)) try { localStorage.removeItem(CARD); } catch (e) {} })();
+  function onHome() { return !!document.getElementById('atd-ts'); }
+  function cardWords(span) {
+    var line = document.getElementById('ts-gline'), n = document.getElementById('ts-n');
+    var label = line && line.parentElement.querySelector('span'), tiles = n && n.parentElement.parentElement;
+    if (label) label.textContent = label.textContent.split('·')[0].trim() + (span ? ' · ' + span : '');
+    if (tiles && !document.getElementById('ts-days')) { var h = document.createElement('p'); h.id = 'ts-days'; h.className = 'atd-ts__issues-h'; h.textContent = 'Last 180 days'; tiles.insertAdjacentElement('beforebegin', h); }
+  }
+  function cardGraded(r) {
+    var c = kept(CARD), span = r.p.whole ? 'all of ' + r.p.year : r.p.year + ' so far';
+    cardWords(span);
+    if (c) try { localStorage.setItem(MARK, JSON.stringify({ t: c.t, span: span })); } catch (e) {}
+  }
+  function cardReady() { var m = kept(MARK); if (onHome()) cardWords(kept(CARD) && m ? m.span : ''); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cardReady); else cardReady();
 
   function unit(old, g) {
     // the page rounds scores: never up into the next letter. DC leaves field visits blank, so they aren't counted against anyone.
@@ -41,13 +83,24 @@
   }
   function wrap(A) {
     var load = A.load, grade = A.grade, part = A.part;
-    A.load = function () { return Promise.resolve(load.apply(A, arguments)).then(function (ctx) { return grades(ctx && ctx.period).then(function (r) { if (ctx) ctx.live = r; return ctx; }); }); };
+    // In the first days of a year DC may not have opened its new feed yet; then last year's records are enough.
+    function first(period) {
+      return Promise.resolve(load.apply(A, arguments)).catch(function (e) {
+        if (period !== 'window' || !/not available/i.test(e && e.message)) throw e;
+        return load.call(A, String(new Date().getFullYear() - 1)).then(function (ctx) {
+          var now = new Date(), from = now.getTime() - 180 * 864e5;
+          return Object.assign(ctx, { period: 'window', asOf: now, windowStart: from, inWindow: ctx.requests.filter(function (q) { return q.added >= from; }) });
+        });
+      });
+    }
+    A.load = function () { return first.apply(null, arguments).then(function (ctx) { return grades(ctx && ctx.period).then(function (r) { if (ctx) { ctx.live = r; reachBack(ctx, r.rows); } return ctx; }); }); };
     A.grade = function (ctx) {
       var o = grade.apply(A, arguments), r = ctx && ctx.live; if (!r) return o;
       var ids = Object.keys(o.smd).filter(function (id) { return r.smd[id]; }), smd = {};
       ids.forEach(function (id) { smd[id] = unit(o.smd[id], r.smd[id]); });
       ids.forEach(function (id) { var v = Math.round(smd[id].score); smd[id].rank = 1 + ids.filter(function (k) { return Math.round(smd[k].score) > v; }).length; smd[id].tied = ids.some(function (k) { return k !== id && Math.round(smd[k].score) === v; }); smd[id].of = ids.length; });
-      setTimeout(function () { words(r); }, 0); setTimeout(function () { words(r); }, 400);
+      if (onHome()) { ids.forEach(function (id) { smd[id].n = o.smd[id].n; }); setTimeout(function () { cardGraded(r); }, 0); }   // the card's counts are all for the last 180 days
+      else { setTimeout(function () { words(r); }, 0); setTimeout(function () { words(r); }, 400); }
       return Object.assign({}, o, { smd: smd, anc: unit(o.anc, r.anc) });
     };
     // the tiles and table describe the days picked on the page, so they keep the page's own counts
